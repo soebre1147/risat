@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Buy {{ item.name }}</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 42rem; margin: 4rem auto; padding: 0 1rem; color: #172033; }
+      .card { border: 1px solid #dce2ec; border-radius: 1rem; padding: 2rem; box-shadow: 0 0.5rem 2rem rgba(24, 39, 75, .08); }
+      .price { font-size: 1.5rem; font-weight: 700; margin: 1.5rem 0; }
+      button { border: 0; border-radius: .6rem; padding: .8rem 1.4rem; background: #635bff; color: white; font-size: 1rem; cursor: pointer; }
+      button:disabled { opacity: .65; cursor: wait; }
+      #error { color: #b42318; min-height: 1.5rem; margin-top: 1rem; }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>{{ item.name }}</h1>
+      {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+      <p class="price">{{ item.price }} {{ item.currency|upper }}</p>
+      <button id="buy-button" type="button">Buy</button>
+      <p><a href="{% url 'item-payment-page' item.id %}">Pay with PaymentIntent</a></p>
+      <p id="error" role="alert"></p>
+    </main>
+    <script src="https://js.stripe.com/v3/"></script>
+    <script>
+      const stripe = Stripe("{{ stripe_publishable_key|escapejs }}");
+      const buyButton = document.getElementById("buy-button");
+      const errorBox = document.getElementById("error");
+      buyButton.addEventListener("click", async () => {
+        buyButton.disabled = true;
+        errorBox.textContent = "";
+        try {
+          const response = await fetch("{% url 'buy-item' item.id %}", { method: "GET", headers: { "Accept": "application/json" } });
+          const session = await response.json();
+          if (!response.ok) throw new Error(session.error || "Unable to create checkout session");
+          if (session.url) {
+            window.location.assign(session.url);
+            return;
+          }
+          const result = await stripe.redirectToCheckout({ sessionId: session.id });
+          if (result.error) throw result.error;
+        } catch (error) {
+          errorBox.textContent = error.message || "Payment could not be started";
+          buyButton.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

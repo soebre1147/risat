@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pay {{ item.name }}</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 42rem; margin: 4rem auto; padding: 0 1rem; color: #172033; }
+      .card { border: 1px solid #dce2ec; border-radius: 1rem; padding: 2rem; box-shadow: 0 0.5rem 2rem rgba(24, 39, 75, .08); }
+      #payment-element { margin: 1.5rem 0; }
+      button { border: 0; border-radius: .6rem; padding: .8rem 1.4rem; background: #635bff; color: white; font-size: 1rem; cursor: pointer; }
+      button:disabled { opacity: .65; cursor: wait; }
+      #error { color: #b42318; min-height: 1.5rem; margin-top: 1rem; }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>{{ item.name }}</h1>
+      <p>{{ item.price }} {{ item.currency|upper }}</p>
+      <form id="payment-form">
+        <div id="payment-element"></div>
+        <button id="submit" type="submit">Pay</button>
+        <p id="error" role="alert"></p>
+      </form>
+    </main>
+    <script src="https://js.stripe.com/v3/"></script>
+    <script>
+      const stripe = Stripe("{{ stripe_publishable_key|escapejs }}");
+      const form = document.getElementById("payment-form");
+      const submit = document.getElementById("submit");
+      const errorBox = document.getElementById("error");
+
+      async function initialise() {
+        const response = await fetch("{% url 'item-payment-intent' item.id %}", { headers: { "Accept": "application/json" } });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Unable to initialise payment");
+        const elements = stripe.elements({ clientSecret: data.client_secret });
+        elements.create("payment").mount("#payment-element");
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          submit.disabled = true;
+          errorBox.textContent = "";
+          const result = await stripe.confirmPayment({
+            elements,
+            confirmParams: { return_url: `${window.location.origin}/success` },
+          });
+          if (result.error) {
+            errorBox.textContent = result.error.message;
+            submit.disabled = false;
+          }
+        });
+      }
+      initialise().catch((error) => { errorBox.textContent = error.message; submit.disabled = true; });
+    </script>
+  </body>
+</html>

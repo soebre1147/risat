@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>Payment status</title></head>
+  <body>
+    {% if success %}<h1>Payment completed</h1><p>Thank you for your purchase.</p>
+    {% else %}<h1>Payment canceled</h1><p>No charge was made.</p>{% endif %}
+  </body>
+</html>

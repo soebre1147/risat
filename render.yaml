@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: django-stripe-payments
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DEBUG
+        value: "0"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: django-stripe-db
+          property: connectionString
+      - key: ALLOWED_HOSTS
+        value: ""
+      - key: STRIPE_PUBLISHABLE_KEY
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_SECRET_KEY_USD
+        sync: false
+      - key: STRIPE_SECRET_KEY_EUR
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: SECURE_SSL_REDIRECT
+        value: "1"
+
+databases:
+  - name: django-stripe-db
+    plan: free
